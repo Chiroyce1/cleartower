@@ -25,17 +25,34 @@
 		return `https://d.liveatc.net/${mount}`;
 	}
 
+	// Raw stream URL, opened directly in a tab if in-page playback fails
+	// (e.g. LiveATC rejecting this site's Origin). No referrer is sent.
+	let openedFallback = false;
+	function openRawStream() {
+		window.open(feed.streamUrl, "_blank", "noopener,noreferrer");
+	}
+	function fail() {
+		hasError = true;
+		isPlaying = false;
+		if (!openedFallback) {
+			openedFallback = true;
+			openRawStream(); // may be popup-blocked; the link below covers that
+		}
+	}
+
 	$effect(() => {
 		streamUrl = null;
+		hasError = false;
+		openedFallback = false;
 		resolveStream(feed.mountPoint).then((url) => (streamUrl = url));
 	});
 
 	$effect(() => {
 		if (!audioEl || !streamUrl) return;
 		if (isPlaying) {
-			audioEl.play().catch(() => {
-				hasError = true;
-				isPlaying = false;
+			audioEl.play().catch((e) => {
+				// AbortError just means src changed mid-play; not a failure
+				if (e?.name !== "AbortError") fail();
 			});
 		} else {
 			audioEl.pause();
@@ -50,7 +67,11 @@
 	onDestroy(() => audioEl?.pause());
 </script>
 
-<audio bind:this={audioEl} src={streamUrl ?? ""} crossorigin="anonymous"
+<audio
+	bind:this={audioEl}
+	src={streamUrl ?? undefined}
+	crossorigin="anonymous"
+	onerror={() => streamUrl && fail()}
 ></audio>
 
 <div class="flex items-center gap-2 sm:gap-3 py-3 px-1 h-[70px]">
@@ -100,8 +121,12 @@
 				>connecting...</span
 			>
 		{:else if hasError}
-			<span class="text-[10px] sm:text-[11px] text-red-400"
-				>stream unavailable</span
+			<a
+				href={feed.streamUrl}
+				target="_blank"
+				rel="noopener noreferrer"
+				class="text-[10px] sm:text-[11px] text-red-400 hover:underline"
+				>unavailable here · open stream ↗</a
 			>
 		{/if}
 	</div>

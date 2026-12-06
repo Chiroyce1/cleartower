@@ -17,7 +17,7 @@
 	<link rel="manifest" href="/manifest.json" />
 	<!-- OpenGraph -->
 	<meta property="og:type" content="website" />
-	<meta property="og:url" content="https://cleartower.vercel.app" />
+	<meta property="og:url" content="https://cleartower.pages.dev" />
 	<meta property="og:title" content="ClearTower" />
 	<meta property="og:description" content="Live ATC audio. Minimal UI." />
 	<meta property="og:image" content="/icon.svg" />
